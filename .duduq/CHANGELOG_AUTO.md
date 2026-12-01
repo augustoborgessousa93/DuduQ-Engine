@@ -7997,3 +7997,5 @@ Continuity metadata initialized. Subsequent checkpoints append validated state c
 - 2026-12-01T14:30:27.925Z checkpoint PASS; branch feat/design-sync-primary-button-v1; commit ae342ec714b14feb2563ab70788502bfbede11a6.
 
 - 2026-12-01T14:38:44.944Z checkpoint PASS; branch feat/design-sync-primary-button-v1; commit 6ab5b8e86cece23fffd70f1570616c507357d0e9.
+
+- 2026-12-01T14:47:20.068Z checkpoint PASS; branch feat/design-sync-primary-button-v1; commit f8f4a05876c3bb27a2fadd199874a6091e189257.
