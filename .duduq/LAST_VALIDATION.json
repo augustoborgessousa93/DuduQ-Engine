@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "timestamp": "2026-12-14T10:06:45.157Z",
+  "timestamp": "2026-12-14T10:14:51.626Z",
   "checks": [
     {
       "name": "JSON design-system/duduq-component-manifest.json",
