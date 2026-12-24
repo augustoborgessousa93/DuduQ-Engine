@@ -43,9 +43,26 @@ for (const entry of index.modules) {
         if (key && choices.length) {
           const mechanic = item.runtimeMechanic || item.mechanic || item.mecanica_preferida;
           const choiceKeys = new Set(choices.flatMap(option => [option.id, option.optionId, option.answerKey].filter(Boolean)));
-          const valid = mechanic === "drag-drop-multimedia" && item.dragDropContract?.mode === "multi-match" && item.dragDropContract?.mappingAuthority === "answerKey"
-            ? String(key).split("+").every(part => choiceKeys.has(part) && item.dragDropContract.mapping?.some(row => row.answerKey === part))
-            : choiceKeys.has(key);
+          const contract = item.dragDropContract;
+          const parts = String(key).split("+");
+          const mapping = Array.isArray(contract?.mapping) ? contract.mapping : [];
+          let valid = choiceKeys.has(key);
+          if (mechanic === "drag-drop-multimedia" && contract?.mode === "multi-match") {
+            const uniqueKeys = new Set(parts);
+            const covered = parts.every(part => choiceKeys.has(part) && mapping.some(row => row.answerKey === part));
+            if (contract.mappingAuthority === "answerKey") {
+              valid = covered && uniqueKeys.size === parts.length;
+            } else if (contract.mappingAuthority === "explicit-one-to-one") {
+              valid = covered && uniqueKeys.size === parts.length &&
+                mapping.length === parts.length && mapping.length === contract.draggableCount &&
+                mapping.length === contract.destinationCount &&
+                new Set(mapping.map(row => row.itemId)).size === mapping.length &&
+                new Set(mapping.map(row => row.targetId)).size === mapping.length &&
+                new Set(mapping.map(row => row.answerKey)).size === mapping.length &&
+                mapping.every(row => row.itemId && row.targetId && uniqueKeys.has(row.answerKey) &&
+                  choices.some(choice => choice.answerKey === row.answerKey && choice.itemId === row.itemId && choice.targetId === row.targetId));
+            } else valid = false;
+          }
           if (!valid) errors.push(`ANSWER_KEY_NOT_IN_CONTRACT:${id || i + 1}`);
         }
       }
