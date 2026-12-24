@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "timestamp": "2026-12-24T11:40:53.184Z",
+  "timestamp": "2026-12-24T11:48:11.151Z",
   "checks": [
     {
       "name": "JSON design-system/duduq-component-manifest.json",
@@ -30,7 +30,7 @@
     {
       "name": "Penpot/Core guarded sync",
       "status": "PASS",
-      "output": "{\n  \"status\": \"NO_CHANGE\",\n  \"penpotChanged\": false,\n  \"coreChanged\": false,\n  \"current\": {\n    \"tokens\": \"169a8d1f23157600e288213081fd551ccdf18653f2f2bb5f1116d57a0a34d464\",\n    \"manifest\": \"13eaaa0ce16da94bec252d773b892a82282997603879e540a08bb6f04dac5837\",\n    \"penpotAuthorizedExport\": \"MISSING\"\n  },\n  \"action\": \"No mapped change detected\",\n  \"limitation\": \"No authorized Penpot export is present; canvas was not scraped or guessed.\"\n}"
+      "output": "{\n  \"status\": \"NO_CHANGE\",\n  \"penpotChanged\": false,\n  \"coreChanged\": false,\n  \"current\": {\n    \"tokens\": \"f797ea91489885e51ad80980f8a70dde782e24bba5d7b7287383beb14f83bcbc\",\n    \"manifest\": \"13eaaa0ce16da94bec252d773b892a82282997603879e540a08bb6f04dac5837\",\n    \"penpotAuthorizedExport\": \"MISSING\"\n  },\n  \"action\": \"No mapped change detected\",\n  \"limitation\": \"No authorized Penpot export is present; canvas was not scraped or guessed.\"\n}"
     },
     {
       "name": "screen composition inventory",
