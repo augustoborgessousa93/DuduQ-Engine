@@ -250,12 +250,22 @@ await copyFile("content/english/master/curricular-master-v3.json");
 await copyFile("content/mechanics/canonical-mechanics-registry.json");
 await copyFile("content/mechanics/canonical-mechanics-lock-v1.json");
 await copyFile("content/mechanics/memory-quest-content-contract-v1.json");
-await copyFile("content/english/media/media-registry.json");
 // Include only the local media referenced by the 30 production question
 // contracts (and their composed media), rather than copying the repository's
 // entire asset library. This makes newly materialized Year 2–5 contracts
 // publishable while keeping the Pages boundary explicit.
 const mediaRegistry = JSON.parse(await readFile(sourcePath("content/english/media/media-registry.json"), "utf8"));
+// Preserve exact runtime content and provenance without a private Library ID.
+const publicMediaRegistry = structuredClone(mediaRegistry);
+for (const item of publicMediaRegistry.entries || []) {
+  const provenance = item.premiumReview20261224;
+  if (provenance && typeof provenance.sourceLibrary === "string" && /^libfile_/i.test(provenance.sourceLibrary)) {
+    delete provenance.sourceLibrary;
+  }
+}
+const publicMediaPath = outputPath("content/english/media/media-registry.json");
+await mkdir(path.dirname(publicMediaPath), { recursive: true });
+await writeFile(publicMediaPath, `${JSON.stringify(publicMediaRegistry, null, 2)}\n`, "utf8");
 const mediaById = new Map((mediaRegistry.entries || []).map((entry) => [entry.mediaId, entry]));
 const pendingMediaIds = new Set();
 function collectMediaIds(value) {
@@ -310,6 +320,14 @@ for (const item of publicAudioManifest.items || []) {
   const generation = item.qc?.generation;
   if (generation && typeof generation.output === "string" && /127\.0\.0\.1|localhost|file:\/\/|(?:^|["'`(\s])[A-Za-z]:[\\/]/.test(generation.output)) {
     delete generation.output;
+  }
+  // Private approval ledger remains in authoring; preserve public status,
+  // approval date, derivative/source hashes, source audio ID, and QC.
+  const revision = item.pronunciationRevision20261224;
+  if (revision) {
+    delete revision.approvedBy;
+    delete revision.approvalMessageId;
+    delete revision.approvedWavLibraryId;
   }
 }
 const publicAudioPath = outputPath("duduq-audio/manifests/AUDIO_MANIFEST.json");
