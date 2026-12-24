@@ -13,9 +13,13 @@ import { validateY1M01DdmDiversity } from "./validate-y1m01-ddm-semantic-diversi
 import { validateMemoryQuestContentContract } from "./validate-memory-quest-pair-contract.mjs";
 
 const root = process.cwd();
-const canonicalOutput = path.resolve(root, "dist-pages");
-const stagingOutput = path.resolve(root, "dist-pages.__build__");
-const previousOutput = path.resolve(root, "dist-pages.__previous__");
+// Local QA output is isolated from the publishable dist-pages boundary.
+const qaOutputName = process.env.DUDUQ_QA_BUILD_OUTPUT || "";
+if (qaOutputName && !/^dist-pages\.__qa__-[a-z0-9-]+$/.test(qaOutputName)) throw new Error("Invalid isolated QA build name");
+const outputName = qaOutputName || "dist-pages";
+const canonicalOutput = path.resolve(root, outputName);
+const stagingOutput = path.resolve(root, `${outputName}.__build__`);
+const previousOutput = path.resolve(root, `${outputName}.__previous__`);
 let output = stagingOutput;
 for (const target of [canonicalOutput, stagingOutput, previousOutput]) {
   if (!target.startsWith(`${root}${path.sep}`)) throw new Error("Refusing unsafe output path.");
@@ -44,6 +48,22 @@ const routes = [...new Set([
 ])];
 const textExtensions = new Set([".html", ".js", ".mjs", ".css", ".json", ".svg"]);
 const allowedExtensions = new Set([...textExtensions, ".png", ".jpg", ".jpeg", ".webp", ".gif", ".ico", ".mp3", ".wav", ".woff", ".woff2"]);
+const approvedFontLicensePaths = new Set([
+  "core/assets/fonts/Fredoka-OFL.txt", "core/assets/fonts/Nunito-OFL.txt", "core/assets/fonts/Inter-OFL.txt"
+]);
+const approvedLocalFontPaths = [
+  "core/assets/fonts/fredoka-latin-500-normal.woff2", "core/assets/fonts/fredoka-latin-600-normal.woff2", "core/assets/fonts/fredoka-latin-700-normal.woff2",
+  "core/assets/fonts/nunito-latin-700-normal.woff2", "core/assets/fonts/nunito-latin-800-normal.woff2", "core/assets/fonts/nunito-latin-900-normal.woff2",
+  "core/assets/fonts/inter-latin-600.woff2", "core/assets/fonts/inter-latin-900.woff2"
+];
+const annualLocalBackgroundPaths = [
+  "assets/worlds/year-1-whispering-woods.png", "assets/worlds/year-2-chroma-canyons.png", "assets/worlds/year-3-clockwork-valley.png",
+  "assets/worlds/year-4-papercraft-campus.png", "assets/worlds/year-5-sky-lab.png"
+];
+function allowedRuntimeFile(relative) {
+  const clean = relative.replaceAll("\\", "/");
+  return allowedExtensions.has(path.extname(clean).toLowerCase()) || approvedFontLicensePaths.has(clean);
+}
 const forbiddenSegment = /(^|[\\/])(\.git|\.github|docs|test|tests|tools|artifacts|recovery|\.duduq)([\\/]|$)/i;
 const forbiddenFile = /(^|[\\/])\.env(?:\..*)?$|(^|[\\/]).*(credential|api[_-]?token|backup|\.patch|\.log)$/i;
 
@@ -54,7 +74,7 @@ async function copyFile(relative, target = relative) {
   const from = sourcePath(relative);
   const to = outputPath(target);
   const extension = path.extname(from).toLowerCase();
-  if (!allowedExtensions.has(extension)) throw new Error(`Refusing non-runtime file: ${relative}`);
+  if (!allowedRuntimeFile(relative)) throw new Error(`Refusing non-runtime file: ${relative}`);
   await mkdir(path.dirname(to), { recursive: true });
   await cp(from, to, { force: true });
   if (textExtensions.has(extension)) {
@@ -75,7 +95,7 @@ async function copyRuntimeTree(relative, target = relative) {
     const child = path.posix.join(relative.replaceAll("\\", "/"), entry.name);
     const destination = path.posix.join(target.replaceAll("\\", "/"), entry.name);
     if (entry.isDirectory()) await copyRuntimeTree(child, destination);
-    else if (entry.isFile() && allowedExtensions.has(path.extname(entry.name).toLowerCase())) await copyFile(child, destination);
+    else if (entry.isFile() && allowedRuntimeFile(child)) await copyFile(child, destination);
   }
 }
 
@@ -108,6 +128,7 @@ async function validate() {
   const finalManifest = JSON.parse(await readFile(outputPath("design-system/runtime/screens/module-final/manifest.json"), "utf8"));
   if (finalManifest.presentation !== "PENPOT_NATIVE_LAYER_COMPOSITION" || finalManifest.assetPolicy?.runtimeUsesFlattenedBoard !== false) throw new Error("MODULE_FINAL_MUST_USE_INDIVIDUAL_PENPOT_ASSETS");
   for (const route of routes) await requireFile(`play/${route}/index.html`);
+  for (const file of [...approvedFontLicensePaths, ...approvedLocalFontPaths, ...annualLocalBackgroundPaths]) await requireFile(file);
   await requireFile("play/memory-quest/memory-quest-contract.js");
   await requireFile("content/mechanics/memory-quest-content-contract-v1.json");
   const files = await allFiles();
@@ -209,6 +230,7 @@ for (const route of routes) await copyRuntimeTree(`play/${route}`);
 await copyFile("play/home/index.html", "index.html");
 await copyRuntimeTree("play/home", "home");
 await copyRuntimeTree("core");
+for (const file of annualLocalBackgroundPaths) await copyFile(file);
 await copyFile("asset-alvo.png");
 await copyFile("fullscreen-official.svg");
 await copyFile("assets/ui/language-flags/brazil.png");
@@ -310,7 +332,7 @@ await writeFile(outputPath(".duduq-pages-manifest"), outputManifest, "utf8");
 let movedCanonical = false;
 let previewStopped = false;
 try {
-  previewStopped = await stopDistPreview();
+  previewStopped = qaOutputName ? false : await stopDistPreview();
   if (await stat(canonicalOutput).then(() => true, () => false)) {
     await rename(canonicalOutput, previousOutput);
     movedCanonical = true;
@@ -327,4 +349,4 @@ try {
   if (previewStopped) await startDistPreview().catch((restartError) => { error.message += `; preview restart failed: ${restartError.message}`; });
   throw error;
 }
-console.log(JSON.stringify({ status: "PASS", output: "dist-pages", fileCount: files.length, manifest: ".duduq-pages-manifest" }));
+console.log(JSON.stringify({ status: "PASS", output: outputName, fileCount: files.length, manifest: ".duduq-pages-manifest" }));
