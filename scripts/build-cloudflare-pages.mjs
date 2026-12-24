@@ -355,6 +355,27 @@ await copyRuntimeTree("test/target-shooter/gold-master-clean-v2/src", "runtime/g
 await copyRuntimeTree("test/target-shooter/gold-master-clean-v2/assets", "runtime/gold-masters/target-shooter/assets");
 await copyFile("test/target-shooter/gold-master-clean-v2/index.html", "runtime/gold-masters/target-shooter/index.html");
 
+// Restore the publisher's existing official editorial attribution on every
+// production entry/mechanic and runtime-only Gold Master HTML.  Source UI
+// files remain unchanged; the normal public validation and manifest run after
+// this narrowly scoped, idempotent transform.
+const editorialCreditPath = "core/duduq-ebc-attribution-watermark.js";
+await requireFile(editorialCreditPath);
+const editorialCreditHTML = [...new Set([
+  ...routes.map(route => `play/${route}/index.html`),
+  "index.html", "home/index.html",
+  "runtime/gold-masters/matching/index.html",
+  "runtime/gold-masters/target-shooter/index.html"
+])];
+for (const file of editorialCreditHTML) {
+  await requireFile(file);
+  const target = outputPath(file);
+  const html = await readFile(target, "utf8");
+  const closing = html.match(/<\/body>/gi) || [];
+  if (closing.length !== 1) throw new Error(`EBC_CREDIT_ENTRY_BODY_INVALID:${file}`);
+  if (html.includes("/core/duduq-ebc-attribution-watermark.js")) throw new Error(`EBC_CREDIT_DUPLICATE_SOURCE:${file}`);
+  await writeFile(target, html.replace(/<\/body>/i, '<script defer src="/core/duduq-ebc-attribution-watermark.js"></script></body>'), "utf8");
+}
 const files = await validate();
 const outputManifest = await manifest(files);
 await writeFile(outputPath(".duduq-pages-manifest"), outputManifest, "utf8");
