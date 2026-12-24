@@ -301,8 +301,20 @@ await copyRuntimeTree("qa/memory-quest/fixtures", "qa/memory-quest/fixtures");
 if (await stat(sourcePath("content/english/assets/images/year-1/module-01/generated")).then(() => true, () => false)) {
   await copyRuntimeTree("content/english/assets/images/year-1/module-01/generated");
 }
-await copyFile("duduq-audio/manifests/AUDIO_MANIFEST.json");
 const audioManifest = JSON.parse(await readFile(sourcePath("duduq-audio/manifests/AUDIO_MANIFEST.json"), "utf8"));
+// The authoring manifest contains local generation-output metadata, never used
+// by the runtime. Publish a projection without only that machine-local value;
+// preserve all IDs, status, text, MP3 paths, hashes, and remaining QC fields.
+const publicAudioManifest = structuredClone(audioManifest);
+for (const item of publicAudioManifest.items || []) {
+  const generation = item.qc?.generation;
+  if (generation && typeof generation.output === "string" && /127\.0\.0\.1|localhost|file:\/\/|(?:^|["'`(\s])[A-Za-z]:[\\/]/.test(generation.output)) {
+    delete generation.output;
+  }
+}
+const publicAudioPath = outputPath("duduq-audio/manifests/AUDIO_MANIFEST.json");
+await mkdir(path.dirname(publicAudioPath), { recursive: true });
+await writeFile(publicAudioPath, `${JSON.stringify(publicAudioManifest, null, 2)}\n`, "utf8");
 for (const item of audioManifest.items || []) {
   if (item.status !== "APPROVED") continue;
   if (!/\.mp3$/i.test(String(item.audioPath || ""))) throw new Error(`Y1M01_RUNTIME_AUDIO_MUST_BE_MP3:${item.id}`);
